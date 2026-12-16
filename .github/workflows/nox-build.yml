@@ -1,0 +1,29 @@
+name: Build release binaries
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - run: xmake f -m release -y
+      - run: xmake build client
+      - run: xmake build server
+      - run: xmake build proxy
+      - run: xmake build launcher
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Get-ChildItem build -Recurse -Include *.dll,*.exe,*.pdb | Copy-Item -Destination out
+          Copy-Item scm/main.scm, scm/script.img out
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gta-coop-binaries
+          path: out
