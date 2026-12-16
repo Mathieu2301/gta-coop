@@ -172,7 +172,7 @@ static char* __cdecl GetUserFilesFolder_Test()
         for (const char* name : {"gta_sa.set", "sa-ufiles.dat", "sa-utrax.dat"})
         {
             if (!fs::exists(fs::path(ms_docsDir) / name, ec))
-                fs::copy_file(fs::path(folder) / name, fs::path(ms_docsDir) / name, ec);
+                CopyFileW((fs::path(folder) / name).c_str(), (fs::path(ms_docsDir) / name).c_str(), TRUE); // CopyFile2 is missing under Wine
         }
         strncpy_s((char*)0xC92368, 256, ms_docsDir.c_str(), _TRUNCATE);
         folder = (char*)0xC92368;

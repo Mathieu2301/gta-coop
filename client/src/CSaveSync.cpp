@@ -242,7 +242,7 @@ void CSaveSync::HandlePacket(const ChunkPacket& packet)
     std::string path = SlotPath(packet.slot);
     std::error_code ec;
     if (std::filesystem::exists(path, ec))
-        std::filesystem::copy_file(path, path + ".bak", std::filesystem::copy_options::overwrite_existing, ec);
+        CopyFileA(path.c_str(), (path + ".bak").c_str(), FALSE); // not std::filesystem::copy_file: it needs CopyFile2, missing under Wine on macOS
     {
         std::ofstream file(path, std::ios::binary | std::ios::trunc);
         file.write((const char*)ms_transfer.data(), ms_transfer.size());
