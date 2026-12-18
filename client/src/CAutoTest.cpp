@@ -612,6 +612,11 @@ void CAutoTest::ProcessMenu(CMenuManager* pMenu)
     ms_commandLog.push_back("menu: starting new game");
     Event("menu_new_game");
     pMenu->DoSettingsBeforeStartingAGame();
+    // a new game (quick play client without --load) closes the frontend by itself: no "Resume" is ever pressed,
+    // so quick play stayed on and closed the player's first pause menu (Esc). Arm the end now: the first menu
+    // drawn after a pause in the calls ends quick play, like after a Resume
+    if (ms_bQuickPlay && !ms_nQuickResumedAt)
+        ms_nQuickResumedAt = GetTickCount();
 }
 
 // press <button> [ms]: held on pad 0 until the deadline, then released (so "just pressed" checks fire once)
