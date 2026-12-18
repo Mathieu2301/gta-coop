@@ -157,6 +157,23 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
     }
 }
 
+// Fx_c::DestroyEntityFx kills the effect systems (smoke, fountains...) of a building as it streams out. Some of those
+// systems were already released, their blueprint pointer (+0x08) is null, and FxSystem_c::Stop read through it:
+// gta_sa.exe 0x4AA3A1, when streaming (15/12) and when a client loaded slot 8 then got teleported (19/12).
+static void __fastcall FxSystem_c__Kill_Hook(void* system, SKIP_EDX)
+{
+    if (!system || !*reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(system) + 0x08))
+        return;
+    // the memory of a released system may also hold anything else: never let that one take the game down
+    __try
+    {
+        plugin::CallMethod<0x4AA3F0, void*>(system);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+}
+
 static bool __fastcall CEntryExit__TransitionStarted_Hook(CEntryExit* This, SKIP_EDX, CPed* ped)
 {
     bool result = This->TransitionStarted(ped);
@@ -334,6 +351,8 @@ void WorldHooks::InjectHooks()
 
     // patch::RedirectCall(0x533A8D, CEntryExitManager__AddOne_Hook);
     // patch::RedirectCall(0x5B812D, CEntryExitManager__AddOne_Hook);
+
+    patch::RedirectCall(0x4A12A4, FxSystem_c__Kill_Hook);  // in Fx_c::DestroyEntityFx (E8 -> 0x4AA3F0, checked)
 
     patch::RedirectCall(0x44104C, CEntryExit__TransitionStarted_Hook);
     patch::RedirectCall(0x440F89, CEntryExit__TransitionFinished_Hook);
