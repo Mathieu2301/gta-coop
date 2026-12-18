@@ -41,6 +41,7 @@ static int ms_nAutoLoadSlot = -1;  // -autoload <slot>
 // quick play (normal game, no test files): --connect <ip[:port]> [--name <nickname>] [--load <menu slot 1-8>]
 // starts like "Start Game -> Connect", loads the slot if given (host) or starts a game (a joining player gets the host's)
 static bool ms_bQuickPlay = false;
+static DWORD ms_nQuickResumedAt = 0;  // quick play pressed "Resume" (see ProcessMenu)
 static std::string ms_docsDir;  // test games' own Documents\GTA San Andreas User Files, see ApplyTestUserDir
 static char ms_ip[129] = "127.0.0.1";
 static unsigned short ms_port = Config::DEFAULT_PORT;
@@ -551,17 +552,17 @@ void CAutoTest::ProcessMenu(CMenuManager* pMenu)
     if (ms_bQuickPlay)
     {
         // quick play ends once the game is running: the menu is only drawn while open, so a pause in the calls
-        // after "Resume" means it closed; from then on the player's own pause menu works as usual
-        static DWORD lastCall = 0, resumedAt = 0;
+        // after "Resume" means it closed; from then on the player's own pause menu works as usual.
+        // "Resume" is marked when we request it: the frontend closes before it is drawn again, so a check on
+        // m_bShutDownFrontEndRequested here never saw it, quick play stayed on and closed every pause menu (Esc).
+        static DWORD lastCall = 0;
         DWORD now = GetTickCount();
-        if (resumedAt && now - lastCall > 1500)
+        if (ms_nQuickResumedAt && now - lastCall > 1500)
         {
             ms_bQuickPlay = false;
             return;
         }
         lastCall = now;
-        if (!resumedAt && ms_bGameStartRequested && !pMenu->m_bGameNotLoaded && pMenu->m_bShutDownFrontEndRequested)
-            resumedAt = now;
     }
 
     // the new game has loaded but the frontend stays up as the pause menu, and nothing
@@ -575,6 +576,8 @@ void CAutoTest::ProcessMenu(CMenuManager* pMenu)
             ms_commandLog.push_back("menu: resume");
             Event("menu_resume");
             pMenu->RequestFrontEndShutDown();
+            if (ms_bQuickPlay && !ms_nQuickResumedAt)
+                ms_nQuickResumedAt = GetTickCount();
         }
         return;
     }
