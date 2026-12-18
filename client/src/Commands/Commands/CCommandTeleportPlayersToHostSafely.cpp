@@ -117,12 +117,12 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 	if (inside && area == 0)  // high up without an interior: flying, partners would end up in the sky
 		return;
 
-	CNetworkPlayer* far[MAX_TELEPORT_SLOTS];
+	CNetworkPlayer* partners[MAX_TELEPORT_SLOTS];
 	int playerCount = 0;
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
 		if (playerCount < MAX_TELEPORT_SLOTS && IsFarFromHost(host, networkPlayer->m_pPed))
-			far[playerCount++] = networkPlayer;
+			partners[playerCount++] = networkPlayer;
 	}
 	if (playerCount == 0)
 		return;
@@ -138,7 +138,7 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 		{
 			float side = (i % 2 == 0) ? 1.0f : -1.0f;
 			CVector spot = vehicle->GetPosition() + right * (side * (3.5f + 1.5f * (i / 2)));
-			BringPartner(far[i], spot, area);
+			BringPartner(partners[i], spot, area);
 		}
 		return;
 	}
@@ -146,7 +146,7 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 	if (area != 0)
 	{
 		for (int i = 0; i < playerCount; i++)
-			BringPartner(far[i], host->GetPosition(), area);
+			BringPartner(partners[i], host->GetPosition(), area);
 		return;
 	}
 
@@ -158,7 +158,7 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 	{
 		bool none = positions[i].x == 0.0f && positions[i].y == 0.0f && positions[i].z == 0.0f;
 		// area 0 too: a partner who is inside somewhere has to switch back to the outside world
-		BringPartner(far[i], none ? host->GetPosition() : positions[i], 0);
+		BringPartner(partners[i], none ? host->GetPosition() : positions[i], 0);
 	}
 }
 
