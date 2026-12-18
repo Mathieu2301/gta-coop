@@ -20,8 +20,17 @@ goto_if_false @HELP_259
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_110
+goto @HELP_110  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_110
+goto @HELP_110_COOP  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+end
+:HELP_110_COOP
 Pickup.Remove($wasted_help1)
 Pickup.Remove($wasted_help2)
 Text.ClearHelp
@@ -33,9 +42,17 @@ Text.PrintHelpForever('HOSP_3')
 wait 8000
 Text.ClearHelp
 $wasted_help = 1
+// coop: was Camera.RestoreJumpcut (kept as a 2-byte NOP for the 1.0.0 layout)
+hex
+  00 00
+end
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_259
+goto @HELP_259  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_259
 if 
@@ -44,8 +61,17 @@ goto_if_false @HELP_451
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_302
+goto @HELP_302  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_302
+goto @HELP_302_COOP  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+end
+:HELP_302_COOP
 Pickup.Remove($wasted_help1)
 Pickup.Remove($wasted_help2)
 Text.ClearHelp
@@ -56,9 +82,17 @@ wait 8000
 Text.PrintHelpForever('HOSP_3')
 wait 8000
 Text.ClearHelp
+// coop: was Camera.RestoreJumpcut (kept as a 2-byte NOP for the 1.0.0 layout)
+hex
+  00 00
+end
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_444
+goto @HELP_444  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_444
 $wasted_help = 1
@@ -73,8 +107,17 @@ goto_if_false @HELP_672
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_512
+goto @HELP_512  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_512
+goto @HELP_512_COOP  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+end
+:HELP_512_COOP
 Pickup.Remove($busted_help1)
 Text.ClearHelp
 Text.PrintHelpForever('BUST_1')
@@ -86,9 +129,17 @@ wait 8000
 Text.PrintHelpForever('BUST_4')
 wait 8000
 Text.ClearHelp
+// coop: was Camera.RestoreJumpcut (kept as a 2-byte NOP for the 1.0.0 layout)
+hex
+  00 00
+end
 if 
   Player.IsPlaying($player1)
 goto_if_false @HELP_665
+goto @HELP_665  // coop: was the tip scene; same size as 1.0.0 so older saves still load
+hex
+  00 00 00 00
+end
 
 :HELP_665
 $busted_help = 1

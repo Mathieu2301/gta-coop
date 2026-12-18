@@ -12,6 +12,7 @@ Fixes from the first playtest of 1.0.0. Everyone needs 1.0.1 (the server turns a
 - **Tag spraying** is shared reliably: each spray sends the exact tag it changed, paint never goes back down, and all 150 tags are synced (100 before).
 - **Phone calls:** everyone hears the call and now also sees its subtitles.
 - **Hospital and police station tips** after a respawn show only their text. Their camera scene locked players who respawned there together.
+- **1.0.0 saves load in 1.0.1.** The mission script keeps the exact 1.0.0 layout (the removed tip scene became same-size jumps), so a game saved with 1.0.0 no longer crashes on load.
 
 ## 1.0.0, 2026-10-27
 
