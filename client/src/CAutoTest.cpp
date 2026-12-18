@@ -38,6 +38,9 @@ namespace fs = std::filesystem;
 
 static fs::path ms_dir;
 static int ms_nAutoLoadSlot = -1;  // -autoload <slot>
+// quick play (normal game, no test files): --connect <ip[:port]> [--name <nickname>] [--load <menu slot 1-8>]
+// starts like "Start Game -> Connect", loads the slot if given (host) or starts a game (a joining player gets the host's)
+static bool ms_bQuickPlay = false;
 static std::string ms_docsDir;  // test games' own Documents\GTA San Andreas User Files, see ApplyTestUserDir
 static char ms_ip[129] = "127.0.0.1";
 static unsigned short ms_port = Config::DEFAULT_PORT;
@@ -255,7 +258,26 @@ void CAutoTest::Init()
 {
     const char* cmd = GetCommandLineA();
     if (!strstr(cmd, "--autotest"))
+    {
+        if (const char* v = GetArg(cmd, "--connect"))
+        {
+            char addr[160];
+            CopyArg(v, addr, sizeof(addr));
+            if (char* colon = strrchr(addr, ':'))
+            {
+                *colon = '\0';
+                ms_port = (unsigned short)atoi(colon + 1);
+            }
+            strncpy_s(ms_ip, addr, _TRUNCATE);
+            ms_name[0] = '\0';  // keep the nickname of the ini unless --name is given
+            if (const char* n = GetArg(cmd, "--name"))
+                CopyArg(n, ms_name, sizeof(ms_name));
+            if (const char* l = GetArg(cmd, "--load"))
+                ms_nAutoLoadSlot = atoi(l) - 1;  // menu slot 1-8 -> index 0-7
+            ms_bQuickPlay = ms_ip[0] != '\0' && ms_port != 0;
+        }
         return;
+    }
 
     ms_bEnabled = true;
     patch::RedirectCall(0x53BEE6, UpdatePads_Hook);
@@ -518,12 +540,29 @@ void CAutoTest::DetectChanges()
 
 void CAutoTest::ProcessMenu(CMenuManager* pMenu)
 {
-    if (!ms_bEnabled)
+    if (!ms_bEnabled && !ms_bQuickPlay)
         return;
-    InterlockedIncrement(&ms_nHeartbeat);
-
-    DetectChanges();
-    WriteStatus(false);
+    if (ms_bEnabled)
+    {
+        InterlockedIncrement(&ms_nHeartbeat);
+        DetectChanges();
+        WriteStatus(false);
+    }
+    if (ms_bQuickPlay)
+    {
+        // quick play ends once the game is running: the menu is only drawn while open, so a pause in the calls
+        // after "Resume" means it closed; from then on the player's own pause menu works as usual
+        static DWORD lastCall = 0, resumedAt = 0;
+        DWORD now = GetTickCount();
+        if (resumedAt && now - lastCall > 1500)
+        {
+            ms_bQuickPlay = false;
+            return;
+        }
+        lastCall = now;
+        if (!resumedAt && ms_bGameStartRequested && !pMenu->m_bGameNotLoaded && pMenu->m_bShutDownFrontEndRequested)
+            resumedAt = now;
+    }
 
     // the new game has loaded but the frontend stays up as the pause menu, and nothing
     // (including the network handshake) is processed while paused: press "Resume"
@@ -548,7 +587,8 @@ void CAutoTest::ProcessMenu(CMenuManager* pMenu)
     ms_bGameStartRequested = true;
 
     // config was already loaded from the ini, override it with the test values
-    strcpy_s(CLocalPlayer::m_Name, ms_name);
+    if (ms_name[0])
+        strcpy_s(CLocalPlayer::m_Name, ms_name);
     strcpy_s(CNetwork::m_IpAddress, ms_ip);
     CNetwork::m_nPort = ms_port;
 
@@ -558,6 +598,12 @@ void CAutoTest::ProcessMenu(CMenuManager* pMenu)
         Event("menu_load_game", "\"slot\":" + std::to_string(ms_nAutoLoadSlot));
         pMenu->DoSettingsBeforeStartingAGame();
         pMenu->m_bWantToLoad = true;  // = m_bLoadingData: CGame::InitialiseWhenRestarting loads the slot
+        return;
+    }
+    if (ms_bQuickPlay && ms_nAutoLoadSlot >= 0)
+    {
+        // quick play asked for a save that is not there: never start a new game instead, leave the menu to the player
+        ms_bQuickPlay = false;
         return;
     }
     ms_commandLog.push_back("menu: starting new game");
