@@ -320,7 +320,9 @@ void CTheScripts__CleanUpThisVehicle_Hook(CVehicle* vehicle)
 {
     CTheScripts::CleanUpThisVehicle(vehicle);
 
-    if (!CLocalPlayer::m_bIsHost)
+    // a script can clean up a vehicle that is already gone: GetVehicle(nullptr) would then match a
+    // network vehicle whose game vehicle is null too, and reading its m_nCreatedBy crashed the host
+    if (vehicle == nullptr || !CLocalPlayer::m_bIsHost)
         return;
 
     if (auto networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle))
