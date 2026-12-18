@@ -22,7 +22,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory out | Out-Null
-          Get-ChildItem build -Recurse -Include *.dll,*.exe,*.pdb | Copy-Item -Destination out
+          Get-ChildItem build -Recurse -Include *.dll,*.exe,*.pdb,*.map | Copy-Item -Destination out
           Copy-Item scm/main.scm, scm/script.img out
           Get-ChildItem out
       - uses: actions/upload-artifact@v4

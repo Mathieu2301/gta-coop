@@ -86,6 +86,7 @@ target("client", function()
         add_defines("NDEBUG")
         set_strip("all")
         set_optimize("fastest")
+        add_ldflags("/MAP", {force = true})  -- function map, to read crash offsets (same code as without it)
     end
 
     add_syslinks("kernel32", "user32", "ws2_32", "winmm", "Advapi32")
@@ -146,6 +147,7 @@ target("server", function ()
         add_defines("NDEBUG")
         set_optimize("fastest")
         set_strip("all")
+        add_ldflags("/MAP", {force = true})  -- function map, to read crash offsets (same code as without it)
     end
 
     add_deps("enet")
