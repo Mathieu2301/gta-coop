@@ -103,6 +103,7 @@ public:
             CCrashLog::KeepHandler();
             CNetworkAnimQueue::Process();
             CEntryExitTransitionSync::Process();
+            CEntryExitMarkerSync::Process();
             CDiscordRPCMgr::Update();
             CDebugVehicleSpawner::Process();
             { CCoopPerf::Scope p(CCoopPerf::AUTOTEST); CAutoTest::ProcessGame(); }

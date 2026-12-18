@@ -50,3 +50,24 @@ void CEntryExitMarkerSync::Receive(const Packets::Scripts::EnExSync& packet)
         }
     }
 }
+
+// A quick-play client joins from the menu and only then starts its own new game: the host's door states (sent when the
+// client connects) land before the game loads its entries/exits, and the new game resets them, so story doors the host
+// already unlocked (CJ's house, CARLS) stayed locked for the partner. Apply the host's last states again once the
+// partner's game is running, and after every new game or load (the game clock starts over).
+void CEntryExitMarkerSync::Process()
+{
+    static bool applied = false;
+    static uint32_t lastGameTime = 0;
+
+    uint32_t gameTime = CTimer::m_snTimeInMilliseconds;
+    if (gameTime < lastGameTime)
+        applied = false;
+    lastGameTime = gameTime;
+
+    if (applied || CLocalPlayer::m_bIsHost || ms_lastData.count == 0 || !FindPlayerPed(0) || gameTime < 3000)
+        return;
+
+    applied = true;
+    Receive(ms_lastData);
+}
