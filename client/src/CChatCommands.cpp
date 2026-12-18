@@ -290,8 +290,18 @@ void CChatCommands::Process()
         Run(text);
     }
 
+    // a request arriving during a cutscene (the host's mission moved it right after one) waits for the end, 15 s max
+    static uint32_t firstWaitAt = 0;
     while (!ms_teleports.empty())
     {
+        if (CCutsceneMgr::ms_running)
+        {
+            if (!firstWaitAt)
+                firstWaitAt = GetTickCount();
+            if (GetTickCount() - firstWaitAt < 15000)
+                break;
+        }
+        firstWaitAt = 0;
         Packets::Blips::TeleportPlayerRequest packet = ms_teleports.front();
         ms_teleports.pop_front();
         CNetworkPlayer* from = CNetworkPlayerManager::GetPlayer(packet.senderPlayerid);

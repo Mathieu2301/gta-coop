@@ -64,43 +64,101 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 }
 
 static bool bFarPartnersTeleportPending = false;
+static uint32_t nFarPartnersRequestedAt = 0;
 static uint32_t nLastFarPartnersTeleport = 0;
 
 void CCommandTeleportPlayersToHostSafely::RequestFarPartnersTeleport()
 {
 	bFarPartnersTeleportPending = true;
+	nFarPartnersRequestedAt = GetTickCount();
+}
+
+// a partner the host has to bring: far away (an interior ~1000 m up is far from anyone outside)
+static bool IsFarFromHost(CPlayerPed* host, CPed* ped)
+{
+	static constexpr float FAR_DISTANCE = 50.0f;
+	return ped && ped->m_matrix && ped->m_fHealth > 0.0f &&
+		(ped->GetPosition() - host->GetPosition()).Magnitude() > FAR_DISTANCE;
+}
+
+// area-aware move (the partner's own MoveLocalPlayer switches its visible area, like /bring)
+static void BringPartner(CNetworkPlayer* networkPlayer, const CVector& position, uint8_t area)
+{
+	Packets::Blips::TeleportPlayerRequest packet{};
+	packet.target = networkPlayer->m_playerId;
+	packet.position = position;
+	packet.area = area;
+	GetPacketFactory().Send(packet);
 }
 
 void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 {
+	if (!bFarPartnersTeleportPending || !CLocalPlayer::m_bIsHost)
+		return;
+	uint32_t now = GetTickCount();
+	// a cutscene or a fade right after the script moved the host: wait for it (up to 15 s) instead of dropping it
+	if (now - nFarPartnersRequestedAt > 15000)
+	{
+		bFarPartnersTeleportPending = false;
+		return;
+	}
 	// one frame later, so the host position set by the script is applied
-	if (!bFarPartnersTeleportPending || !CLocalPlayer::m_bIsHost || GetTickCount() - nLastFarPartnersTeleport < 5000)
+	if (now - nLastFarPartnersTeleport < 5000 || CCutsceneMgr::ms_running)
+		return;
+	CPlayerPed* host = FindPlayerPed(0);
+	if (!host || !host->m_matrix)
 		return;
 	bFarPartnersTeleportPending = false;
 
-	static constexpr float FAR_DISTANCE = 50.0f;
-	CPlayerPed* host = FindPlayerPed(0);
-	if (!host || host->m_nPedFlags.bInVehicle || CCutsceneMgr::ms_running)
-		return;
-	// the host inside an interior (save point in CJ's house, shops): its coordinates are ~1000 m up in its own area;
-	// partners teleported there stay in the outside world and end up in the sky
-	if (host->m_nAreaCode != 0 || host->GetPosition().z > 500.0f)
+	// real interiors sit ~1000 m up in their own area. Ground-level mission areas (the Atrium in Just Business is
+	// area 18 at z 19) count as outside: CAreaConsistency keeps partners at ground level in area 0, like /tp
+	bool inside = host->GetPosition().z > 500.0f;
+	uint8_t area = inside ? host->m_nAreaCode : 0;
+	if (inside && area == 0)  // high up without an interior: flying, partners would end up in the sky
 		return;
 
+	CNetworkPlayer* far[MAX_TELEPORT_SLOTS];
 	int playerCount = 0;
-	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
-		if (playerCount < MAX_TELEPORT_SLOTS && networkPlayer->m_pPed &&
-			(networkPlayer->m_pPed->GetPosition() - host->GetPosition()).Magnitude() > FAR_DISTANCE)
-		{
-			networkPlayers[playerCount++] = networkPlayer;
-		}
+		if (playerCount < MAX_TELEPORT_SLOTS && IsFarFromHost(host, networkPlayer->m_pPed))
+			far[playerCount++] = networkPlayer;
 	}
-	if (playerCount > 0)
+	if (playerCount == 0)
+		return;
+	nLastFarPartnersTeleport = now;
+
+	if (host->m_nPedFlags.bInVehicle && host->m_pVehicle)
 	{
-		nLastFarPartnersTeleport = GetTickCount();
-		TeleportToHost(networkPlayers, playerCount);
+		// the host left in a mission vehicle (often full of story NPCs): put far partners beside it, so
+		// CMissionPartnerVehicles counts them and spawns their copy of the vehicle right behind
+		CVehicle* vehicle = host->m_pVehicle;
+		CVector right = vehicle->m_matrix->right;
+		for (int i = 0; i < playerCount; i++)
+		{
+			float side = (i % 2 == 0) ? 1.0f : -1.0f;
+			CVector spot = vehicle->GetPosition() + right * (side * (3.5f + 1.5f * (i / 2)));
+			BringPartner(far[i], spot, area);
+		}
+		return;
+	}
+
+	if (area != 0)
+	{
+		for (int i = 0; i < playerCount; i++)
+			BringPartner(far[i], host->GetPosition(), area);
+		return;
+	}
+
+	CVector positions[MAX_TELEPORT_SLOTS];
+	for (int i = 0; i < playerCount; i++)
+		positions[i] = CVector(0.0f, 0.0f, 0.0f);
+	CalculateSafePositions(FindPlayerCoors(0), host->m_fCurrentRotation, playerCount, positions);
+	for (int i = 0; i < playerCount; i++)
+	{
+		bool none = positions[i].x == 0.0f && positions[i].y == 0.0f && positions[i].z == 0.0f;
+		// area 0 too: a partner who is inside somewhere has to switch back to the outside world
+		BringPartner(far[i], none ? host->GetPosition() : positions[i], 0);
 	}
 }
 

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CMissionPartnerVehicles.h"
 #include "CAutoTest.h"
+#include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
 
 static constexpr int MAX_EXTRA_VEHICLES = 3;
 static constexpr float PARTNER_RANGE = 200.0f;  // partners further away are not counted (they'll be teleported later)
@@ -157,14 +158,26 @@ void CMissionPartnerVehicles::Process()
 
     // partners near enough who are not riding in this vehicle already
     int partners = 0;
+    bool farPartner = false;
     for (CNetworkPlayer* networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         CPed* ped = networkPlayer->m_pPed;
-        if (ped && !(ped->m_nPedFlags.bInVehicle && ped->m_pVehicle == vehicle) &&
-            (ped->GetPosition() - host->GetPosition()).Magnitude() < PARTNER_RANGE)
-        {
+        if (!ped || (ped->m_nPedFlags.bInVehicle && ped->m_pVehicle == vehicle))
+            continue;
+        if ((ped->GetPosition() - host->GetPosition()).Magnitude() < PARTNER_RANGE)
             partners++;
-        }
+        else if (ped->m_fHealth > 0.0f)
+            farPartner = true;
+    }
+
+    // a partner left behind (stuck outside an interior, far away): bring them beside this vehicle once, they are
+    // counted on the next check and get their copy
+    static CVehicle* ms_pBroughtFor = nullptr;
+    if (farPartner && ms_pBroughtFor != vehicle)
+    {
+        ms_pBroughtFor = vehicle;
+        CCommandTeleportPlayersToHostSafely::RequestFarPartnersTeleport();
+        return;
     }
 
     // re-checked every second while the host stays in: story NPCs usually get in after the host
