@@ -69,6 +69,11 @@ PACKET_HANDLER(ePacketType::PLAYER_KEY_SYNC, Packets::Players::KeyPressed* pKeyP
     pNetworkPlayer->m_oldControllerState = pKeyPressed->keySnapshot.oldControllerState;
     pNetworkPlayer->m_newControllerState = pKeyPressed->keySnapshot.newControllerState;
 
+    if (pNetworkPlayer->m_pPed == nullptr)  // the game removed the partner's ped (wasted, mission cleanup): wait for the next on-foot sync to recreate it
+    {
+        return;
+    }
+
     pNetworkPlayer->m_pPed->m_fCurrentRotation = pKeyPressed->currentRotation.m_angle;
     pNetworkPlayer->m_pPed->m_fAimingRotation = pKeyPressed->aimingRotation.m_angle;
 
@@ -134,7 +139,7 @@ PACKET_HANDLER(ePacketType::RESPAWN_PLAYER, Packets::Players::RespawnPlayer* pRe
 PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletShot* pPlayerBulletShot)
 {
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pPlayerBulletShot->senderPlayerid);
-    if (pNetworkPlayer == nullptr)
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPed == nullptr)
     {
         return;
     }
