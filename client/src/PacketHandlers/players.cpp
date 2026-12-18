@@ -19,6 +19,10 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
     {
         pNetworkPlayer->CreatePed(pOnFootUpdate->vecPos);
         pPlayerPed = pNetworkPlayer->m_pPed;
+        if (pPlayerPed == nullptr)
+        {
+            return;
+        }
     }
 
     if (pPlayerPed->m_pVehicle != nullptr && pPlayerPed->m_nPedFlags.bInVehicle)

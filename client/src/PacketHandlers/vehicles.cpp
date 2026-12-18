@@ -166,7 +166,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 PACKET_HANDLER(ePacketType::VEHICLE_ENTER, Packets::Vehicles::VehicleEnter* pVehicleEnter)
 {
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pVehicleEnter->senderPlayerid);
-    if (pNetworkPlayer == nullptr)
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPed == nullptr)  // partner ped removed by the game: skip until it is recreated
     {
         return;
     }
@@ -220,7 +220,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
 {
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pVehicleExit->senderPlayerid);
 
-    if (pNetworkPlayer == nullptr)
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPed == nullptr)  // partner ped removed by the game: skip until it is recreated
     {
         return;
     }
