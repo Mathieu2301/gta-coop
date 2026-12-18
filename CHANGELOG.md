@@ -16,7 +16,8 @@ Fixes from the first playtest of 1.0.0. Everyone needs 1.0.1 (the server turns a
 - **Esc opens the pause menu again** after a one-click start (`--connect`/`--load`): the one-click mode never ended and closed every pause menu.
 - **T opens the chat** (F6 still works). It only opens when T is pressed on its own, so typing a cheat code with a T does not open it.
 - **Partners are no longer left behind in host-run missions.** When the mission moves the host into an interior or a ground-level mission area (the Atrium in Just Business), partners far away are brought along; when the host leaves in a full mission vehicle, a partner far away is put beside it and gets their own copy of the vehicle. A bring that came during a cutscene now waits for its end instead of being dropped.
-- Doors the host already unlocked (CJ's house in Grove…) now open for a partner who joined from the menu.
+- **Doors the host already unlocked** (CJ's house in Grove…) now open for a partner who joined from the menu.
+- **Fewer crashes:** when the game removes a partner or a vehicle (wasted, mission clean-up) while their updates still arrive, and when a building with smoke or fountain effects streams out after a save was loaded.
 
 ## 1.0.0, 2026-10-27
 

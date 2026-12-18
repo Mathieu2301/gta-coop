@@ -40,6 +40,10 @@ CNetworkPlayer* CNetworkPlayerManager::GetPlayer(playerid_t playerid)
 
 CNetworkPlayer* CNetworkPlayerManager::GetPlayer(CEntity* entity)
 {
+    // a null pointer would match a partner whose ped the game removed, and callers then read through it
+    if (entity == nullptr)
+        return nullptr;
+
     for (int i = 0; i != m_pPlayers.size(); i++)
     {
         if (m_pPlayers[i]->m_pPed == entity)

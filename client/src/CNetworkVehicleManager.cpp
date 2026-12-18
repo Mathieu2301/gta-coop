@@ -22,6 +22,10 @@ CNetworkVehicle* CNetworkVehicleManager::GetVehicle(vehicleid_t vehicleid)
 }
 CNetworkVehicle* CNetworkVehicleManager::GetVehicle(CEntity* vehicle)
 {
+	// a null pointer would match a network vehicle whose game vehicle is gone, and callers then read through it
+	if (vehicle == nullptr)
+		return nullptr;
+
 	for (int i = 0; i != m_pVehicles.size(); i++)
 	{
 		if (m_pVehicles[i]->m_pVehicle == vehicle)

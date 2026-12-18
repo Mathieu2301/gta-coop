@@ -84,8 +84,9 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
         return;
 
+    // the game can remove the partner's ped or this vehicle (wasted, mission cleanup) before the server forgets them
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-    if (!pVehicle->IsVTableValid())
+    if (pVehicle == nullptr || pNetworkPlayer->m_pPed == nullptr || !pVehicle->IsVTableValid())
         return;
 
     if (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle)
