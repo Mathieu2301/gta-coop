@@ -372,10 +372,36 @@ void CChat::DrawInput()
         D3DCOLOR_RGBA(255, 255, 255, 255));
 }
 
+// T opens the chat too (F6 still works). Cheat codes are typed in the game with letters, some of them with a T
+// (PROFESSIONALSKIT...): T only opens the chat when it is pressed on its own, not in the middle of a word.
+static DWORD ms_nLastOtherKeyTime = 0;
+static DWORD ms_nTDownTime = 0;
+static bool ms_bTAlone = false;
+
+static bool IsTypingKey(WPARAM key)
+{
+    return (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9');
+}
+
 void CChat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (FrontEndMenuManager.m_bMenuActive)
         return;
+
+    if (message == WM_KEYDOWN && !m_bInputActive && !(lParam & 0x40000000))  // first press, not auto-repeat
+    {
+        DWORD now = GetTickCount();
+        if (wParam == 'T')
+        {
+            ms_bTAlone = now - ms_nLastOtherKeyTime > 1000;
+            ms_nTDownTime = now;
+        }
+        else if (IsTypingKey(wParam))
+        {
+            ms_nLastOtherKeyTime = now;
+            ms_bTAlone = false;
+        }
+    }
 
     if (message == WM_CHAR && m_bInputActive)
     {
@@ -508,6 +534,16 @@ void CChat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (wParam == VK_F6)  // chat toggle
         {
             ToggleInput(!m_bInputActive);
+        }
+        else if (wParam == 'T' && !m_bInputActive)
+        {
+            // alone: nothing typed in the second before, nothing typed while it was held, a short press
+            bool alone = ms_bTAlone && GetTickCount() - ms_nTDownTime < 1000;
+            ms_bTAlone = false;
+            if (alone && CNetwork::m_bConnected)
+            {
+                ToggleInput(true);
+            }
         }
         else if (wParam == VK_ESCAPE && m_bInputActive)
         {

@@ -13,6 +13,8 @@ Fixes from the first playtest of 1.0.0. Everyone needs 1.0.1 (the server turns a
 - **Phone calls:** everyone hears the call and now also sees its subtitles.
 - **Hospital and police station tips** after a respawn show only their text. Their camera scene locked players who respawned there together.
 - **1.0.0 saves load in 1.0.1.** The mission script keeps the exact 1.0.0 layout (the removed tip scene became same-size jumps), so a game saved with 1.0.0 no longer crashes on load.
+- **Esc opens the pause menu again** after a one-click start (`--connect`/`--load`): the one-click mode never ended and closed every pause menu.
+- **T opens the chat** (F6 still works). It only opens when T is pressed on its own, so typing a cheat code with a T does not open it.
 
 ## 1.0.0, 2026-10-27
 

@@ -18,7 +18,7 @@ Everyone needs the same version (1.0.1). The server turns away other versions.
 - **Everyone, the host too:** start `LaunchCoopAndreas.exe`, then Start Game, enter a nickname, the host's address (the host uses `127.0.0.1`) and port `6767`, and Connect.
 - **The host joins first.** The first player in runs the story, but **anyone can start a mission**: walk into its marker (or type `/mission <name>`) and the host's game starts it, with the host moved to the marker.
 
-**Chat commands** (F6, then `/help`): `/players`, `/tp <player>`, `/bring <player>`, `/goto x y z`, `/pos`, `/mission <name or number>`, `/missions`, `/fail`, `/skip`, `/heal`, `/car <name>`, `/gun <weapon id> [ammo]`, `/time <hour>` and `/weather <id>` (host), `/report <what happened>`.
+**Chat commands** (T or F6, then `/help`): `/players`, `/tp <player>`, `/bring <player>`, `/goto x y z`, `/pos`, `/mission <name or number>`, `/missions`, `/fail`, `/skip`, `/heal`, `/car <name>`, `/gun <weapon id> [ammo]`, `/time <hour>` and `/weather <id>` (host), `/report <what happened>`.
 
 Full guide: [docs/HOW-TO-PLAY.md](docs/HOW-TO-PLAY.md).
 
@@ -33,7 +33,7 @@ Full guide: [docs/HOW-TO-PLAY.md](docs/HOW-TO-PLAY.md).
 
 ## If something goes wrong
 
-- Type `/report what happened` in chat (F6). It saves a report file in `CoopAndreas_reports` in your GTA folder. Send it to us with the newest file in `CoopAndreas_crashes` if the game crashed.
+- Type `/report what happened` in chat (T or F6). It saves a report file in `CoopAndreas_reports` in your GTA folder. Send it to us with the newest file in `CoopAndreas_crashes` if the game crashed.
 - A friend whose game closed shows "(connection lost)" and can join again at once. Short Wi-Fi drops (up to about 30 s) don't throw anyone out.
 - Report bugs in [Issues](https://github.com/multiplayereverything/gta-coop/issues).
 

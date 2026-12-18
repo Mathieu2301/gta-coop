@@ -39,7 +39,7 @@
 - Status of every mission: `coop-dev\MISSIONS.md`.
 - Don't start a mission in the first seconds after a new game loads (rare audio crash); walk to the marker first.
 
-## Chat commands (F6, then type)
+## Chat commands (T or F6, then type)
 - `/help` lists them. `/players` shows everyone with their number.
 - `/tp <name or number>` takes you to that player, `/bring <name or number>` brings them to you, `/goto x y z`,
   `/pos` shows where you are.
@@ -50,7 +50,7 @@
 - Debug menu: type the cheat `D1212`, tick Missions, and click one to start it.
 
 ## If something goes wrong
-- Chat (F6): `/report what happened` saves `CoopAndreas_reports\report-<time>.txt` in the game folder (mission,
+- Chat (T or F6): `/report what happened` saves `CoopAndreas_reports\report-<time>.txt` in the game folder (mission,
   place, players, connection, newest crash log name). Send it with the newest `CoopAndreas_crashes\*.log`.
 - "(connection lost)" after a friend's name: their game or connection is gone; they can rejoin at once.
 - A Wi-Fi drop of up to ~30 s keeps you in the session.
