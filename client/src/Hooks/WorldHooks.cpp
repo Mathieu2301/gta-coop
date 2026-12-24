@@ -174,6 +174,43 @@ static void __fastcall FxSystem_c__Kill_Hook(void* system, SKIP_EDX)
     }
 }
 
+// The dust a helicopter or a hovering plane blows up from the ground is an effect system the vehicle keeps at +0x580.
+// It can be released behind the vehicle's back, and CAutomobile::DoHeliDustEffect then writes into freed memory:
+// gta_sa.exe 0x4A9F54, null emitter (25/12). Use the pointer only while the effect manager still owns it as "heli_dust".
+static bool IsLiveHeliDust(void* system)
+{
+    static constexpr uintptr_t FX_MANAGER = 0xA9AE80;
+    void* blueprint = plugin::CallMethodAndReturn<void*, 0x4A9360>(FX_MANAGER, "heli_dust");  // FxManager_c::FindFxSystemBP
+    if (!blueprint)
+        return false;
+    for (uint8_t* it = *reinterpret_cast<uint8_t**>(FX_MANAGER + 0x0C); it; it = *reinterpret_cast<uint8_t**>(it + 0x04))
+    {
+        if (it == system)
+            return *reinterpret_cast<void**>(it + 0x08) == blueprint;
+    }
+    return false;
+}
+
+static void __fastcall CAutomobile__DoHeliDustEffect_Hook(uint8_t* vehicle, SKIP_EDX, float a1, float a2)
+{
+    void*& dust = *reinterpret_cast<void**>(vehicle + 0x580);
+    if (dust && !IsLiveHeliDust(dust))
+        dust = nullptr;  // the game creates a new one
+    plugin::CallMethod<0x6B0690, uint8_t*, float, float>(vehicle, a1, a2);
+}
+
+static void __fastcall HeliDust__Kill_Hook(void* system, SKIP_EDX)
+{
+    if (IsLiveHeliDust(system))
+        plugin::CallMethod<0x4AA3F0, void*>(system);
+}
+
+static void __fastcall HeliDust__Destroy_Hook(void* manager, SKIP_EDX, void* system)
+{
+    if (IsLiveHeliDust(system))
+        plugin::CallMethod<0x4A9810, void*, void*>(manager, system);
+}
+
 static bool __fastcall CEntryExit__TransitionStarted_Hook(CEntryExit* This, SKIP_EDX, CPed* ped)
 {
     bool result = This->TransitionStarted(ped);
@@ -353,6 +390,9 @@ void WorldHooks::InjectHooks()
     // patch::RedirectCall(0x5B812D, CEntryExitManager__AddOne_Hook);
 
     patch::RedirectCall(0x4A12A4, FxSystem_c__Kill_Hook);  // in Fx_c::DestroyEntityFx (E8 -> 0x4AA3F0, checked)
+    patch::RedirectCall({0x6C5600, 0x6C9FB7}, CAutomobile__DoHeliDustEffect_Hook);  // CHeli::PreRender, CPlane::PreRender
+    patch::RedirectCall({0x6C7074, 0x6C9FC8, 0x6CA2D1}, HeliDust__Kill_Hook);       // helicopter or plane too far or stopped
+    patch::RedirectCall(0x6E2CAF, HeliDust__Destroy_Hook);                          // CVehicle::~CVehicle
 
     patch::RedirectCall(0x44104C, CEntryExit__TransitionStarted_Hook);
     patch::RedirectCall(0x440F89, CEntryExit__TransitionFinished_Hook);
