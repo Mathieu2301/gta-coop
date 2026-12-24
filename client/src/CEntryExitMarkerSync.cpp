@@ -51,12 +51,49 @@ void CEntryExitMarkerSync::Receive(const Packets::Scripts::EnExSync& packet)
     }
 }
 
+// Some saves carry CJ's house and the first shops locked although their missions are passed: they were written by a
+// partner whose own new game had locked them. No script opens them again, so the host does, from the story counters.
+// The game locks these doors only before those missions are passed. Entrances and exits share the name: both get opened.
+void CEntryExitMarkerSync::ReopenUnlockedDoors()
+{
+    constexpr int FLAG_INTRO_MISSION_COUNTER = 448;     // $flag_intro_mission_counter, 2 once Ryder is passed
+    constexpr int ADDED_ALL_CLOTHES_BLIPS = 2656;       // $added_all_clothes_blips_before, 1 once Nines and AK's is passed
+    static uint32_t lastCheck = 0;
+
+    if (!CLocalPlayer::m_bIsHost || !FindPlayerPed(0) || CTimer::m_snTimeInMilliseconds < 3000 ||
+        GetTickCount() - lastCheck < 2000)
+        return;
+    lastCheck = GetTickCount();
+
+    const int* globals = reinterpret_cast<const int*>(&CTheScripts::ScriptSpace[0]);
+    const bool ryder = globals[FLAG_INTRO_MISSION_COUNTER] >= 2;
+    const bool clothes = globals[ADDED_ALL_CLOTHES_BLIPS] == 1;
+    if (!ryder && !clothes)
+        return;
+
+    for (auto pEntryExit : CEntryExitManager::mp_poolEntryExits)
+    {
+        if (pEntryExit->m_nFlags.bEnableAccess)
+            continue;
+
+        auto named = [&](const char* name) { return strncmp(pEntryExit->m_szName, name, 8) == 0; };
+        if ((ryder && (named("CARLS") || named("BARBERS") || named("BARBER2") || named("BARBER3") || named("TATTOO"))) ||
+            (clothes && (named("CSCHP") || named("CSSPRT") || named("LACS1"))))
+        {
+            pEntryExit->m_nFlags.bEnableAccess = true;
+            ms_bUpdateAfterProcessingThisFrame = true;  // the partner gets the new door states
+        }
+    }
+}
+
 // A quick-play client joins from the menu and only then starts its own new game: the host's door states (sent when the
 // client connects) land before the game loads its entries/exits, and the new game resets them, so story doors the host
 // already unlocked (CJ's house, CARLS) stayed locked for the partner. Apply the host's last states again once the
 // partner's game is running, and after every new game or load (the game clock starts over).
 void CEntryExitMarkerSync::Process()
 {
+    ReopenUnlockedDoors();
+
     static bool applied = false;
     static uint32_t lastGameTime = 0;
 
