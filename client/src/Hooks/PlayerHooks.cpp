@@ -137,6 +137,12 @@ static void __fastcall CWeapon__DoBulletImpact_Hook(CWeapon* weapon, SKIP_EDX, C
             weapon->DoBulletImpact(owner, victim, startPoint, endPoint, colPoint, incrementalHit);
         }
     }
+    else if (owner == FindPlayerVehicle(0, true))
+    {
+        // guns built into a vehicle shoot in the vehicle's name: our own plane or helicopter, or the remote controlled
+        // one we fly (Supply Lines' red plane). Without this their bullets hit nothing
+        weapon->DoBulletImpact(owner, victim, startPoint, endPoint, colPoint, incrementalHit);
+    }
 }
 
 static void __fastcall CPedIK__PointGunInDirection_Hook(
