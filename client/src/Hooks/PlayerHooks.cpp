@@ -435,10 +435,20 @@ static void __declspec(naked) CClothes__RebuildPlayer_Hook()
     }
 }
 
+// A cutscene dresses its CJ with the textures of the last player the game dressed: all CJs share one texture
+// dictionary. LoadCutsceneData only dresses the local player again when their fat or muscle changed, so after the
+// other player was dressed, a necklace, watch, glasses or hat they do not wear had no texture, and the game crashed
+// at 0x74C8C0. Always dress the local player first.
+static void __cdecl CClothes__RebuildPlayerIfNeeded_Hook(CPlayerPed* ped)
+{
+    CClothes::RebuildPlayer(ped, false);
+}
+
 void PlayerHooks::InjectHooks()
 {
     if (patch::GetUInt(0x5A82C0) == 0x24748B56 && *(uint8_t*)0x5A82C4 == 0x08)  // 56 8B 74 24 08, unmodified
         patch::RedirectJump(0x5A82C0, CClothes__RebuildPlayer_Hook);
+    patch::RedirectCall(0x4D5E8B, CClothes__RebuildPlayerIfNeeded_Hook);  // CCutsceneMgr::LoadCutsceneData
     patch::SetPointer(0x86D190, CPlayerPed__ProcessControl_Hook);
 
     patch::RedirectCall(0x73CD92, CWeapon__DoBulletImpact_Hook);
