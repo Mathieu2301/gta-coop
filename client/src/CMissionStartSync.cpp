@@ -59,6 +59,84 @@ int CMissionStartSync::FindMission(const std::string& text)
     return -1;
 }
 
+// When the host's own contact scripts offer a story mission: a global variable (index) of scm/main.scm within a range.
+// Several lines for one mission: all must hold. Generated from the tests before each launch in scm/scripts.
+struct SMissionOffer
+{
+    int16_t id, global;
+    int8_t min, max;
+};
+static constexpr SMissionOffer MISSION_OFFERS[] = {
+    // intro
+    {11, 448, 0, 0}, {12, 448, 1, 1},
+    // sweet
+    {13, 452, 0, 0}, {14, 452, 1, 1}, {15, 452, 2, 2}, {16, 452, 3, 3}, {17, 452, 4, 4}, {18, 452, 5, 5},
+    {19, 452, 6, 6}, {21, 452, 7, 7}, {20, 452, 8, 8},
+    // ryder
+    {24, 453, 0, 0}, {25, 453, 1, 1}, {26, 453, 2, 2},
+    // smoke
+    {27, 454, 0, 0}, {28, 454, 1, 1}, {29, 454, 2, 2}, {30, 454, 3, 3},
+    // strap
+    {31, 455, 0, 0}, {32, 455, 1, 1}, {33, 455, 2, 2}, {34, 455, 3, 4},
+    // crash
+    {22, 456, 0, 0}, {23, 456, 1, 1},
+    // cesar
+    {36, 457, 0, 0},
+    // la1fin
+    {37, 458, 0, 0}, {38, 458, 1, 1},
+    {37, 452, 9, 9}, {37, 453, 3, 3}, {37, 454, 4, 4}, {37, 455, 5, 5}, {37, 456, 2, 2}, {37, 457, 1, 1},
+    // bcrash
+    {39, 493, 0, 0},
+    // cat: any order, over at 4
+    {41, 64, 0, 3}, {42, 64, 0, 3}, {43, 64, 0, 3}, {44, 64, 0, 3},
+    // truth
+    {46, 491, 0, 0}, {47, 491, 1, 1},
+    // bcesar: several races, over at 10
+    {48, 492, 0, 9},
+    // garage
+    {49, 541, 0, 0}, {50, 541, 1, 1}, {50, 546, 1, 1},
+    // scrash
+    {51, 546, 0, 0}, {52, 546, 1, 1}, {52, 545, 6, 6},
+    // wuzi
+    {53, 543, 0, 0}, {54, 543, 1, 1}, {55, 543, 2, 2}, {56, 543, 3, 3}, {57, 543, 4, 4},
+    // synd
+    {58, 545, 0, 0}, {59, 545, 1, 2}, {65, 545, 3, 3}, {66, 545, 4, 4}, {60, 545, 5, 5}, {61, 545, 6, 6},
+    {64, 545, 7, 7}, {62, 545, 8, 8}, {63, 545, 9, 9}, {61, 546, 2, 2}, {63, 543, 5, 5},
+    // steal
+    {67, 544, 0, 0}, {68, 544, 1, 1}, {69, 544, 2, 2}, {70, 544, 3, 3},
+    // zero
+    {72, 542, 0, 0}, {73, 542, 1, 1}, {74, 542, 2, 2},
+    // desert
+    {75, 593, 0, 0}, {76, 593, 1, 1}, {77, 593, 2, 2}, {78, 593, 3, 3}, {79, 593, 5, 5}, {80, 593, 6, 6},
+    {81, 593, 7, 7}, {82, 593, 8, 8},
+    // casino
+    {84, 597, 0, 0}, {85, 597, 1, 1}, {86, 597, 2, 2}, {88, 597, 3, 3}, {89, 597, 4, 4}, {90, 597, 5, 5},
+    {87, 597, 6, 6}, {91, 597, 7, 7}, {92, 597, 8, 8},
+    // vcrash
+    {93, 598, 0, 0}, {94, 598, 1, 1},
+    // doc
+    {95, 599, 0, 0},
+    // heist
+    {96, 600, 0, 0}, {97, 600, 1, 1}, {98, 600, 2, 2}, {99, 600, 3, 3}, {100, 600, 4, 4}, {101, 600, 5, 5},
+    // mansion
+    {102, 626, 0, 0}, {103, 626, 1, 1}, {104, 626, 2, 2}, {105, 626, 3, 3},
+    // grove
+    {106, 627, 0, 0}, {107, 627, 1, 1},
+    // riot
+    {108, 629, 0, 0}, {109, 629, 1, 1}, {110, 629, 2, 2}, {111, 629, 3, 3}, {112, 629, 4, 4},
+};
+
+// A partner's markers follow the counters of its own game, which stay behind during a session: it can ask for a mission
+// the host already passed. Passing it again would move the host's counter past the next mission and block the story.
+static bool IsOfferedOnHost(int id)
+{
+    const int* globals = reinterpret_cast<const int*>(&CTheScripts::ScriptSpace[0]);
+    for (const SMissionOffer& offer : MISSION_OFFERS)
+        if (offer.id == id && (globals[offer.global] < offer.min || globals[offer.global] > offer.max))
+            return false;
+    return true;
+}
+
 static bool IsMissionScriptRunning()
 {
     for (CRunningScript* s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
@@ -223,12 +301,15 @@ void CMissionStartSync::Process()
         bool canStart = host && host->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState == PLAYERSTATE_PLAYING &&
                         !(CTheScripts::OnAMissionFlag && CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag]) &&
                         !IsMissionScriptRunning() && !CCutsceneMgr::ms_running;
+        const bool offered = IsOfferedOnHost(packet.missionId);
 
         // the mission runs on the host's game at the host's position: put the host where the partner stood
-        if (canStart && packet.atMarker && (host->GetPosition() - packet.position).Magnitude() > 3.0f)
+        if (canStart && offered && packet.atMarker && (host->GetPosition() - packet.position).Magnitude() > 3.0f)
             MoveLocalPlayer(packet.position, packet.area, true);
 
-        if (StartOnHost(packet.missionId, why))
+        if (!offered)
+            why = "it isn't next in the host's story (the host should take the marker)";
+        if (offered && StartOnHost(packet.missionId, why))
         {
             CChat::AddMessage("{c7a6ff}[Coop] {d6dce8}%s started %s.", who.c_str(), label.c_str());
         }
