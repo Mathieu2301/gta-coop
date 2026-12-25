@@ -9,4 +9,6 @@ class CAreaConsistency
 {
 public:
     static void Process();
+    // the interior this player really stands in, 0 outside (whatever area a script or a missed door left on it)
+    static uint8_t GetRealArea(CPed* ped);
 };

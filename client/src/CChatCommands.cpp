@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CChatCommands.h"
 #include "CMissionStartSync.h"
+#include "CAreaConsistency.h"
 #include "CCutsceneSkipVote.h"
 #include "Debug/MissionRunner.h"
 #include <CModelInfo.h>
@@ -68,8 +69,7 @@ static CNetworkPlayer* FindPlayer(const std::string& what)
 
 static uint8_t AreaOf(CPed* ped)
 {
-    // interiors sit ~1000 m up in their own area
-    return ped->GetPosition().z > 500.0f ? ped->m_nAreaCode : 0;
+    return CAreaConsistency::GetRealArea(ped);
 }
 
 static bool LocalPlayerCanMove(CPlayerPed* me)

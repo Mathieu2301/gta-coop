@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCommandTeleportPlayersToHostSafely.h"
+#include "CAreaConsistency.h"
 #include <CGeneral.h>
 #include <CPedPlacement.h>
 
@@ -110,11 +111,10 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 		return;
 	bFarPartnersTeleportPending = false;
 
-	// real interiors sit ~1000 m up in their own area. Ground-level mission areas (the Atrium in Just Business is
-	// area 18 at z 19) count as outside: CAreaConsistency keeps partners at ground level in area 0, like /tp
-	bool inside = host->GetPosition().z > 500.0f;
-	uint8_t area = inside ? host->m_nAreaCode : 0;
-	if (inside && area == 0)  // high up without an interior: flying, partners would end up in the sky
+	// real interiors sit ~1000 m up in their own area, a few are low. Other ground-level mission areas (the Atrium in
+	// Just Business is area 18 at z 19) count as outside: CAreaConsistency keeps partners there in area 0, like /tp
+	uint8_t area = CAreaConsistency::GetRealArea(host);
+	if (host->GetPosition().z > 500.0f && area == 0)  // high up without an interior: flying, partners would end up in the sky
 		return;
 
 	CNetworkPlayer* partners[MAX_TELEPORT_SLOTS];
